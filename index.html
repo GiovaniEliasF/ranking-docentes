@@ -1579,6 +1579,38 @@
     }
 
     // =========================================================================
+    // 7b. CARREGAMENTO AUTOMÁTICO DA BASE HOSPEDADA JUNTO COM O SITE
+    // =========================================================================
+    const DEFAULT_DATASET_URL = 'data/base_curada_docentes_2017_2020.csv';
+
+    function loadDefaultDataset() {
+      const badge = document.getElementById('dataset-badge');
+      const previousBadge = badge.textContent;
+      badge.textContent = 'Carregando base completa…';
+
+      Papa.parse(DEFAULT_DATASET_URL, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          try {
+            const normalized = normalizeImportedRows(results.data);
+            if (normalized.length === 0) throw new Error('Colunas incompatíveis ou arquivo vazio.');
+            state.rawRecords = normalized;
+            applyImportedState('base_curada_docentes_2017_2020.csv', normalized.length);
+          } catch (err) {
+            badge.textContent = previousBadge;
+            showToast(`Não foi possível processar a base padrão: ${err.message}`, 'error');
+          }
+        },
+        error: () => {
+          badge.textContent = previousBadge;
+          showToast('Base padrão indisponível; exibindo dados de exemplo. Você ainda pode importar um CSV manualmente.', 'warning');
+        }
+      });
+    }
+
+    // =========================================================================
     // 8. EXPORTAÇÃO DO RANKING FILTRADO EM CSV
     // =========================================================================
     function exportFilteredCSV() {
@@ -1628,6 +1660,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       populateLotacaoDropdown();
       refreshAll();
+      loadDefaultDataset();
 
       // Filtros
       document.getElementById('filter-ano').addEventListener('change', (e) => {
