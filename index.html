@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observatório de Desempenho Docente — UFRN (2017–2020)</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- PapaParse para importação robusta de CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            ufrn: {
+              primary: '#004B87',
+              dark: '#0F2942',
+              accent: '#0284C7',
+              light: '#E0F2FE',
+              surface: '#F8FAFC',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#F8FAFC] text-slate-800 font-sans antialiased selection:bg-[#0284C7] selection:text-white">
+
+  <!-- Toast / Notificação Flutuante -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- CABEÇALHO INSTITUCIONAL -->
+  <header class="bg-gradient-to-r from-[#0F2942] via-[#004B87] to-[#005A9E] text-white shadow-lg border-b border-blue-900/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+        <!-- Identidade e Título -->
+        <div class="flex items-start gap-4">
+          <div class="shrink-0 w-12 h-12 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center shadow-inner">
+            <!-- Brasão / Ícone Acadêmico SVG -->
+            <svg class="w-7 h-7 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14v7" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5 mb-1">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-400/20 text-sky-200 border border-sky-300/30 tracking-wide">
+                DADOS ABERTOS UFRN • 2017–2020
+              </span>
+              <span id="dataset-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                Base Curada Pré-carregada
+              </span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              Observatório de Desempenho Docente — UFRN
+            </h1>
+            <p class="mt-1 text-sm text-sky-100/90 max-w-3xl leading-relaxed">
+              Ranking multidimensional integrado a partir das bases abertas da UFRN, avaliando equilibradamente
+              <strong class="text-white font-semibold">Qualidade Didática</strong>,
+              <strong class="text-white font-semibold">Produção Científica &amp; Inovação</strong> e
+              <strong class="text-white font-semibold">Formação &amp; Alcance</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Ações do Cabeçalho -->
+        <div class="flex flex-wrap items-center gap-3 shrink-0">
+          <button id="btn-metodologia" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition shadow-sm">
+            <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Metodologia
+          </button>
+
+          <label for="file-import" class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-[#0284C7] hover:bg-sky-500 text-white shadow-md transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Importar CSV/JSON
+          </label>
+          <input id="file-import" type="file" accept=".csv,.json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-7">
+
+    <!-- 1. PAINEL DE KPIs -->
+    <section aria-label="Indicadores Resumo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Elegíveis -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Docentes Elegíveis</p>
+          <p id="kpi-total" class="mt-2 text-3xl font-extrabold text-[#0F2942]">0</p>
+          <p id="kpi-total-sub" class="mt-1 text-xs text-slate-500">Ativos com Ensino e Pesquisa</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#004B87] flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 2: Score Médio -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Score Médio (Filtro)</p>
+          <p id="kpi-media" class="mt-2 text-3xl font-extrabold text-[#0284C7]">0,00</p>
+          <p id="kpi-media-sub" class="mt-1 text-xs text-slate-500">Escala Média Ponderada (0–100)</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 3: Líder Atual -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div class="min-w-0 pr-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">1º Colocado no Recorte</p>
+          <p id="kpi-lider-nome" class="mt-2 text-base font-bold text-[#0F2942] truncate" title="">—</p>
+          <p id="kpi-lider-dept" class="mt-1 text-xs text-slate-500 truncate">—</p>
+        </div>
+        <div class="shrink-0 w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- KPI 4: Consistência Metodológica -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Consistência (Spearman)</p>
+          <p id="kpi-spearman" class="mt-2 text-3xl font-extrabold text-emerald-600">0,974</p>
+          <p class="mt-1 text-xs text-slate-500">Média Pond. vs. Mult. 1–10</p>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BARRA DE FILTROS INTERATIVOS E SELETOR DE METODOLOGIA -->
+    <section aria-label="Filtros e Metodologia" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-[#004B87]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+          </svg>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-[#0F2942]">Parâmetros do Ranking &amp; Filtros</h2>
+        </div>
+
+        <!-- Toggle Normalização por Lotação -->
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 transition">
+          <input id="toggle-intra-lotacao" type="checkbox" class="sr-only peer" />
+          <div class="relative w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#004B87]"></div>
+          <span class="text-xs font-semibold text-slate-700">Normalização por Lotação (Intra-unidade)</span>
+        </label>
+      </div>
+
+      <!-- Grade de Controles -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
+        <!-- Seletor de Ano -->
+        <div class="lg:col-span-2">
+          <label for="filter-ano" class="block text-xs font-semibold text-slate-600 mb-1">Ano de Referência</label>
+          <select id="filter-ano" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+            <option value="2019" selected>2019 (Ano-Base)</option>
+            <option value="ALL">Todos (Média 2017–2020)</option>
+            <option value="2017">2017</option>
+            <option value="2018">2018</option>
+            <option value="2020">2020</option>
+          </select>
+        </div>
+
+        <!-- Seletor de Método -->
+        <div class="lg:col-span-3">
+          <label for="filter-metodo" class="block text-xs font-semibold text-slate-600 mb-1">Método de Ranqueamento</label>
+          <select id="filter-metodo" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+            <option value="media_pond" selected>Média Ponderada Contínua (0–100)</option>
+            <option value="mult_1a10">Multiplicativo 1–10 (1–1.000)</option>
+            <option value="mult_1a5">Multiplicativo 1–5 (1–125)</option>
+          </select>
+        </div>
+
+        <!-- Seletor de Pesos (Ativo na Média Ponderada) -->
+        <div id="pesos-wrapper" class="lg:col-span-3">
+          <label for="filter-pesos" class="block text-xs font-semibold text-slate-600 mb-1">Esquema de Pesos dos Pilares</label>
+          <select id="filter-pesos" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+            <option value="equal" selected>Equilibrado (33,3% / 33,3% / 33,3%)</option>
+            <option value="institucional">Institucional (50% Didática / 25% Pesq. / 25% Form.)</option>
+          </select>
+        </div>
+
+        <!-- Filtro por Lotação -->
+        <div class="lg:col-span-2">
+          <label for="filter-lotacao" class="block text-xs font-semibold text-slate-600 mb-1">Unidade / Lotação</label>
+          <select id="filter-lotacao" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+            <option value="ALL">Todas as Unidades</option>
+          </select>
+        </div>
+
+        <!-- Busca Instantânea -->
+        <div class="lg:col-span-2">
+          <label for="filter-search" class="block text-xs font-semibold text-slate-600 mb-1">Buscar Docente / SIAPE</label>
+          <div class="relative">
+            <input id="filter-search" type="text" placeholder="Nome ou SIAPE..." class="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm text-slate-800 placeholder-slate-400 focus:border-[#0284C7] focus:outline-none focus:ring-2 focus:ring-sky-500/20" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PÓDIO TOP 3 -->
+    <section aria-label="Pódio Top 3">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-[#0F2942] flex items-center gap-2">
+          <span class="w-2 h-5 rounded-full bg-[#0284C7]"></span>
+          Destaques do Ranking (Pódio Top 3)
+        </h2>
+        <span id="podium-subtitle" class="text-xs font-medium text-slate-500">Ordenado por Média Ponderada Contínua</span>
+      </div>
+      <div id="podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <!-- Cards preenchidos via JS -->
+      </div>
+    </section>
+
+    <!-- 4. GRÁFICOS ANALÍTICOS -->
+    <section aria-label="Análises Visuais" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Gráfico 1: Pilares por Departamento -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="mb-4">
+          <h3 class="text-sm font-bold text-[#0F2942]">Desempenho Médio dos 3 Pilares por Unidade</h3>
+          <p class="text-xs text-slate-500">Comparativo dos percentis médios entre os departamentos com maior score no recorte</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="chart-departamentos"></canvas>
+        </div>
+      </div>
+
+      <!-- Gráfico 2: Evolução Temporal / Distribuição -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+        <div class="mb-4">
+          <h3 id="chart2-title" class="text-sm font-bold text-[#0F2942]">Distribuição dos Scores no Recorte Atual</h3>
+          <p id="chart2-subtitle" class="text-xs text-slate-500">Frequência de docentes por faixa de pontuação na metodologia selecionada</p>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="chart-distribuicao"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. TABELA PRINCIPAL INTERATIVA -->
+    <section aria-label="Tabela do Ranking" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <!-- Barra Superior da Tabela -->
+      <div class="p-5 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-[#0F2942]">Classificação Geral de Docentes</h2>
+          <p id="table-count-info" class="text-xs text-slate-500 mt-0.5">Exibindo 0 registros</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <label for="page-size" class="text-xs font-medium text-slate-600">Por página:</label>
+            <select id="page-size" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-[#0284C7] focus:outline-none">
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+          </div>
+
+          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#004B87] hover:bg-[#0F2942] text-white transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Exportar Ranking Filtrado (CSV)
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabela Responsiva -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 select-none">
+              <th data-sort="rank" class="py-3.5 px-4 cursor-pointer hover:text-[#004B87] transition">
+                Posição <span class="sort-indicator ml-1">↑</span>
+              </th>
+              <th data-sort="nome" class="py-3.5 px-4 cursor-pointer hover:text-[#004B87] transition">
+                Docente <span class="sort-indicator ml-1"></span>
+              </th>
+              <th data-sort="lotacao" class="py-3.5 px-4 cursor-pointer hover:text-[#004B87] transition">
+                Lotação / Departamento <span class="sort-indicator ml-1"></span>
+              </th>
+              <th data-sort="ano" class="py-3.5 px-3 text-center cursor-pointer hover:text-[#004B87] transition">
+                Ano <span class="sort-indicator ml-1"></span>
+              </th>
+              <th data-sort="didatica" class="py-3.5 px-3 text-right cursor-pointer hover:text-[#004B87] transition">
+                Didática <span class="sort-indicator ml-1"></span>
+              </th>
+              <th data-sort="pesquisa" class="py-3.5 px-3 text-right cursor-pointer hover:text-[#004B87] transition">
+                Pesquisa <span class="sort-indicator ml-1"></span>
+              </th>
+              <th data-sort="formacao" class="py-3.5 px-3 text-right cursor-pointer hover:text-[#004B87] transition">
+                Formação <span class="sort-indicator ml-1"></span>
+              </th>
+              <th data-sort="score" class="py-3.5 px-4 text-right cursor-pointer hover:text-[#004B87] transition">
+                Score Final <span class="sort-indicator ml-1"></span>
+              </th>
+              <th class="py-3.5 px-4 text-center">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-tbody" class="divide-y divide-slate-100 text-sm">
+            <!-- Linhas geradas via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginação -->
+      <div class="px-5 py-4 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p id="pagination-info" class="text-xs text-slate-600">Página 1 de 1</p>
+        <div id="pagination-controls" class="flex items-center gap-1.5">
+          <!-- Botões de página via JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 border-t border-slate-200/70 mt-8">
+    <p>Observatório de Desempenho Docente — UFRN • Projeto de Ciência de Dados sobre dados públicos de <span class="font-semibold text-slate-700">dados.ufrn.br</span> (2017–2020).</p>
+  </footer>
+
+  <!-- MODAL 1: DETALHES DO DOCENTE -->
+  <div id="modal-docente" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-8 animate-fade-in">
+      <!-- Cabeçalho do Modal -->
+      <div class="bg-gradient-to-r from-[#0F2942] to-[#004B87] px-6 py-5 text-white flex items-start justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <span id="md-rank-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-900">#1</span>
+            <span id="md-siape" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/15 text-sky-100">SIAPE: —</span>
+            <span id="md-ano" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/15 text-sky-100">Ano: —</span>
+          </div>
+          <h3 id="md-nome" class="text-xl font-extrabold tracking-tight">—</h3>
+          <p id="md-lotacao" class="text-xs text-sky-200 mt-0.5">—</p>
+        </div>
+        <button id="close-modal-docente" type="button" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition" aria-label="Fechar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Corpo do Modal -->
+      <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+        <!-- Cards dos 3 Métodos de Score -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl bg-sky-50/80 border border-sky-200/70">
+            <p class="text-[11px] font-bold uppercase text-[#004B87]">Média Ponderada (0–100)</p>
+            <p id="md-score-pond" class="text-2xl font-extrabold text-[#0F2942] mt-1">0,00</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Multiplicativo 1–10</p>
+            <p id="md-score-10" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Multiplicativo 1–5</p>
+            <p id="md-score-5" class="text-2xl font-extrabold text-slate-800 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Radar + Subindicadores -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Comparativo Radar (Percentil 0–100%)</h4>
+            <div class="relative h-64 w-full bg-slate-50/60 rounded-xl p-2 border border-slate-100">
+              <canvas id="chart-radar-docente"></canvas>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Detalhamento dos Subindicadores</h4>
+
+            <!-- Bloco Didática -->
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex justify-between items-center mb-1.5">
+                <span class="text-xs font-bold text-[#004B87]">1. Qualidade Didática</span>
+                <span id="md-p1-pct" class="text-xs font-extrabold text-[#004B87]">0%</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600">
+                <div>Atuação: <strong id="md-sub-atu" class="text-slate-800">—</strong></div>
+                <div>Postura: <strong id="md-sub-pos" class="text-slate-800">—</strong></div>
+                <div>Consist. (DP): <strong id="md-sub-dp" class="text-slate-800">—</strong></div>
+              </div>
+            </div>
+
+            <!-- Bloco Pesquisa -->
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex justify-between items-center mb-1.5">
+                <span class="text-xs font-bold text-[#0284C7]">2. Produção Científica &amp; Inovação</span>
+                <span id="md-p2-pct" class="text-xs font-extrabold text-[#0284C7]">0%</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600">
+                <div>Qualis A1/A2: <strong id="md-sub-qa" class="text-slate-800">—</strong></div>
+                <div>Biblio. Comp.: <strong id="md-sub-bc" class="text-slate-800">—</strong></div>
+                <div>Inovação: <strong id="md-sub-ino" class="text-slate-800">—</strong></div>
+              </div>
+            </div>
+
+            <!-- Bloco Formação -->
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex justify-between items-center mb-1.5">
+                <span class="text-xs font-bold text-emerald-700">3. Formação &amp; Alcance</span>
+                <span id="md-p3-pct" class="text-xs font-extrabold text-emerald-700">0%</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-[11px] text-slate-600">
+                <div>Orientações: <strong id="md-sub-ori" class="text-slate-800">—</strong></div>
+                <div>Bancas: <strong id="md-sub-ban" class="text-slate-800">—</strong></div>
+                <div>Discentes: <strong id="md-sub-dis" class="text-slate-800">—</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: METODOLOGIA -->
+  <div id="modal-metodologia" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-8">
+      <div class="bg-[#0F2942] px-6 py-4 text-white flex items-center justify-between">
+        <h3 class="text-lg font-bold">Nota Metodológica — Pipeline ETL &amp; Ranqueamento</h3>
+        <button id="close-modal-metodologia" type="button" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-6 space-y-4 text-sm text-slate-700 max-h-[80vh] overflow-y-auto leading-relaxed">
+        <div class="p-4 rounded-xl bg-sky-50 border border-sky-200/80">
+          <h4 class="font-bold text-[#004B87] mb-1">1. Integração e Critérios de Elegibilidade</h4>
+          <p class="text-xs text-slate-600">
+            Cruzamento das bases abertas da UFRN (<code>docentes.csv</code>, <code>indicadores-pesquisa-2017..2020.csv</code> e <code>avaliacaodocencia.csv</code>) na granularidade <strong>(SIAPE, Ano)</strong>. Entram no ranking docentes já admitidos no ano de referência (<code>ano &ge; ano_admissao</code>) com registros ativos tanto em Ensino quanto em Pesquisa.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="p-3.5 rounded-xl border border-slate-200">
+            <h5 class="font-bold text-xs text-[#004B87] uppercase mb-1.5">Pilar 1: Qualidade Didática</h5>
+            <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+              <li><strong>45%</strong> Atuação Profissional (média pond. discentes)</li>
+              <li><strong>35%</strong> Postura Profissional (média pond. discentes)</li>
+              <li><strong>20%</strong> Consistência Pedagógica (percentil invertido do DP)</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-slate-200">
+            <h5 class="font-bold text-xs text-[#0284C7] uppercase mb-1.5">Pilar 2: Produção &amp; Inovação</h5>
+            <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+              <li><strong>50%</strong> Qualis A (1,0×A1 + 0,85×A2)</li>
+              <li><strong>35%</strong> Produção Biblio. Complementar (B1–C, livros, eventos)</li>
+              <li><strong>15%</strong> Inovação (3,0×patente + produtos técnicos/artísticos)</li>
+            </ul>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-slate-200">
+            <h5 class="font-bold text-xs text-emerald-700 uppercase mb-1.5">Pilar 3: Formação &amp; Alcance</h5>
+            <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+              <li><strong>40%</strong> Orientações (IC concluída/andamento e TCC)</li>
+              <li><strong>35%</strong> Bancas (Doutorado, Mestrado, Graduação/Espec.)</li>
+              <li><strong>25%</strong> Alcance Discente (<code>log1p</code> de discentes e turmas)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <h4 class="font-bold text-[#0F2942]">2. Métodos de Consolidação do Score</h4>
+          <p class="text-xs text-slate-600">
+            Todos os subindicadores são normalizados via <strong>ranking percentil anual (0 a 1)</strong> (ou intra-lotação quando o modo <em>Normalização por Lotação</em> está ativado, eliminando o viés estrutural entre áreas como Saúde, Exatas e Humanidades):
+          </p>
+          <ul class="text-xs text-slate-600 space-y-1 list-disc pl-4">
+            <li><strong>Média Ponderada Contínua (0–100):</strong> Soma ponderada dos percentis dos 3 pilares × 100. Evita empates artificiais e permite ajustar pesos institucionalmente.</li>
+            <li><strong>Multiplicativo 1–10 (1–1.000) e 1–5 (1–125):</strong> Converte cada pilar em faixas discretas e multiplica-as (<code>D × P × F</code>), penalizando fortemente docentes desequilibrados que zeram um dos pilares.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT PRINCIPAL DA APLICAÇÃO -->
+  <script>
+    // =========================================================================
+    // 1. DADOS PRÉ-CARREGADOS REAIS & REPRESENTATIVOS DO NOTEBOOK (2017–2020)
+    // =========================================================================
+    const INITIAL_DATA = [
+      // --- TOP 10 REAL DE 2019 EXTRAÍDO DO NOTEBOOK ---
+      { siape: "2319264", nome: "CAIO ALANO DE ALMEIDA LINS", lotacao: "FACULDADE DE CIÊNCIAS DA SAÚDE DO TRAIRI - FACISA", ano: 2019, pilar_didatica_pct: 0.968, pilar_pesquisa_pct: 0.971, pilar_formacao_pct: 0.969, atuacao_media: 9.88, postura_media: 9.94, dp_media: 0.31, qualis_a: 9, biblio_comp: 14, inovacao: 2, orientacoes: 11, bancas: 18, discentes: 215 },
+      { siape: "1149540", nome: "ADRIANA DA FONTE PORTO CARREIRO", lotacao: "DEPARTAMENTO DE ODONTOLOGIA", ano: 2019, pilar_didatica_pct: 0.961, pilar_pesquisa_pct: 0.985, pilar_formacao_pct: 0.951, atuacao_media: 9.82, postura_media: 9.91, dp_media: 0.36, qualis_a: 13, biblio_comp: 11, inovacao: 3, orientacoes: 9, bancas: 22, discentes: 164 },
+      { siape: "2140845", nome: "THAIS SOUZA PASSOS", lotacao: "DEPARTAMENTO DE NUTRIÇÃO", ano: 2019, pilar_didatica_pct: 0.974, pilar_pesquisa_pct: 0.964, pilar_formacao_pct: 0.953, atuacao_media: 9.91, postura_media: 9.95, dp_media: 0.28, qualis_a: 8, biblio_comp: 16, inovacao: 2, orientacoes: 10, bancas: 15, discentes: 190 },
+      { siape: "2086392", nome: "PETALA TUANI CANDIDO DE OLIVEIRA SALVADOR", lotacao: "ESCOLA DE SAÚDE", ano: 2019, pilar_didatica_pct: 0.955, pilar_pesquisa_pct: 0.962, pilar_formacao_pct: 0.958, atuacao_media: 9.79, postura_media: 9.90, dp_media: 0.38, qualis_a: 8, biblio_comp: 19, inovacao: 1, orientacoes: 12, bancas: 29, discentes: 240 },
+      { siape: "1149496", nome: "ANA ELZA OLIVEIRA DE MENDONCA", lotacao: "DEPARTAMENTO DE ENFERMAGEM", ano: 2019, pilar_didatica_pct: 0.952, pilar_pesquisa_pct: 0.954, pilar_formacao_pct: 0.968, atuacao_media: 9.76, postura_media: 9.89, dp_media: 0.40, qualis_a: 7, biblio_comp: 18, inovacao: 1, orientacoes: 13, bancas: 44, discentes: 175 },
+      { siape: "1674821", nome: "KARLA SUZANNE FLORENTINO DA SILVA CHAVES DAMASCENO", lotacao: "DEPARTAMENTO DE NUTRIÇÃO", ano: 2019, pilar_didatica_pct: 0.941, pilar_pesquisa_pct: 0.951, pilar_formacao_pct: 0.943, atuacao_media: 9.71, postura_media: 9.85, dp_media: 0.43, qualis_a: 7, biblio_comp: 13, inovacao: 2, orientacoes: 8, bancas: 16, discentes: 182 },
+      { siape: "1753829", nome: "OLIVIA MORAIS DE MEDEIROS NETA", lotacao: "PRÓ-REITORIA DE PESQUISA", ano: 2019, pilar_didatica_pct: 0.892, pilar_pesquisa_pct: 0.979, pilar_formacao_pct: 0.957, atuacao_media: 9.52, postura_media: 9.78, dp_media: 0.54, qualis_a: 6, biblio_comp: 28, inovacao: 1, orientacoes: 11, bancas: 24, discentes: 130 },
+      { siape: "1804921", nome: "CRISTIANE FERNANDES DE ASSIS", lotacao: "DEPARTAMENTO DE FARMACIA", ano: 2019, pilar_didatica_pct: 0.938, pilar_pesquisa_pct: 0.956, pilar_formacao_pct: 0.932, atuacao_media: 9.69, postura_media: 9.84, dp_media: 0.45, qualis_a: 8, biblio_comp: 12, inovacao: 2, orientacoes: 7, bancas: 14, discentes: 168 },
+      { siape: "1920481", nome: "FRANCISCO CANINDE DE SOUSA JUNIOR", lotacao: "DEPARTAMENTO DE FARMACIA", ano: 2019, pilar_didatica_pct: 0.895, pilar_pesquisa_pct: 0.967, pilar_formacao_pct: 0.960, atuacao_media: 9.54, postura_media: 9.79, dp_media: 0.52, qualis_a: 9, biblio_comp: 15, inovacao: 2, orientacoes: 10, bancas: 19, discentes: 188 },
+      { siape: "1883210", nome: "EDILSON DANTAS DA SILVA JUNIOR", lotacao: "DEPARTAMENTO DE BIOFÍSICA E FARMACOLOGIA", ano: 2019, pilar_didatica_pct: 0.946, pilar_pesquisa_pct: 0.974, pilar_formacao_pct: 0.899, atuacao_media: 9.73, postura_media: 9.87, dp_media: 0.41, qualis_a: 11, biblio_comp: 10, inovacao: 1, orientacoes: 6, bancas: 11, discentes: 210 },
+      { siape: "1452908", nome: "MARCIO FERRARI", lotacao: "DEPARTAMENTO DE FARMACIA", ano: 2019, pilar_didatica_pct: 0.918, pilar_pesquisa_pct: 0.949, pilar_formacao_pct: 0.929, atuacao_media: 9.62, postura_media: 9.81, dp_media: 0.48, qualis_a: 7, biblio_comp: 14, inovacao: 3, orientacoes: 8, bancas: 15, discentes: 155 },
+      { siape: "1639104", nome: "KARINE CAVALCANTI MAURICIO DE SENA EVANGELISTA", lotacao: "DEPARTAMENTO DE NUTRIÇÃO", ano: 2019, pilar_didatica_pct: 0.912, pilar_pesquisa_pct: 0.941, pilar_formacao_pct: 0.926, atuacao_media: 9.60, postura_media: 9.80, dp_media: 0.49, qualis_a: 6, biblio_comp: 15, inovacao: 1, orientacoes: 8, bancas: 14, discentes: 172 },
+      { siape: "1548290", nome: "NILBA LIMA DE SOUZA", lotacao: "DEPARTAMENTO DE ENFERMAGEM", ano: 2019, pilar_didatica_pct: 0.915, pilar_pesquisa_pct: 0.935, pilar_formacao_pct: 0.933, atuacao_media: 9.61, postura_media: 9.82, dp_media: 0.47, qualis_a: 5, biblio_comp: 17, inovacao: 1, orientacoes: 9, bancas: 26, discentes: 160 },
+
+      // --- DOCENTES DE OUTROS CENTROS / DEPARTAMENTOS EM 2019 (DIVERSIDADE INSTITUCIONAL) ---
+      { siape: "1645110", nome: "CARLOS ALBERTO MARTINEZ HUITLE", lotacao: "INSTITUTO DE QUÍMICA", ano: 2019, pilar_didatica_pct: 0.842, pilar_pesquisa_pct: 0.996, pilar_formacao_pct: 0.938, atuacao_media: 9.38, postura_media: 9.68, dp_media: 0.65, qualis_a: 22, biblio_comp: 19, inovacao: 4, orientacoes: 10, bancas: 21, discentes: 142 },
+      { siape: "3217263", nome: "VICTOR ARAUJO FERRAZ", lotacao: "DEPARTAMENTO DE ENGENHARIA ELÉTRICA", ano: 2019, pilar_didatica_pct: 0.865, pilar_pesquisa_pct: 0.992, pilar_formacao_pct: 0.884, atuacao_media: 9.45, postura_media: 9.72, dp_media: 0.59, qualis_a: 18, biblio_comp: 12, inovacao: 2, orientacoes: 7, bancas: 12, discentes: 165 },
+      { siape: "1000286", nome: "ORISON MARDEN BANDEIRA DE MELO JUNIOR", lotacao: "DEPARTAMENTO DE LINGUAS E LITERATURAS ESTRANGEIRAS MODERNAS", ano: 2019, pilar_didatica_pct: 0.979, pilar_pesquisa_pct: 0.868, pilar_formacao_pct: 0.912, atuacao_media: 9.84, postura_media: 9.93, dp_media: 0.35, qualis_a: 2, biblio_comp: 21, inovacao: 0, orientacoes: 9, bancas: 17, discentes: 148 },
+      { siape: "1854321", nome: "MARJORIE CRISTINA ROCHA DA SILVA", lotacao: "DEPARTAMENTO DE INFORMÁTICA E MATEMÁTICA APLICADA (DIMAp)", ano: 2019, pilar_didatica_pct: 0.932, pilar_pesquisa_pct: 0.915, pilar_formacao_pct: 0.904, atuacao_media: 9.67, postura_media: 9.83, dp_media: 0.44, qualis_a: 5, biblio_comp: 18, inovacao: 3, orientacoes: 8, bancas: 14, discentes: 195 },
+      { siape: "1720943", nome: "EDUARDO HENRIQUE SILVEIRA DE ARAUJO", lotacao: "DEPARTAMENTO DE ARQUITETURA", ano: 2019, pilar_didatica_pct: 0.948, pilar_pesquisa_pct: 0.874, pilar_formacao_pct: 0.918, atuacao_media: 9.74, postura_media: 9.86, dp_media: 0.39, qualis_a: 2, biblio_comp: 16, inovacao: 4, orientacoes: 10, bancas: 16, discentes: 138 },
+      { siape: "1943812", nome: "FERNANDO LUIZ DE OLIVEIRA PINTO", lotacao: "DEPARTAMENTO DE MATEMÁTICA", ano: 2019, pilar_didatica_pct: 0.958, pilar_pesquisa_pct: 0.892, pilar_formacao_pct: 0.879, atuacao_media: 9.78, postura_media: 9.90, dp_media: 0.34, qualis_a: 4, biblio_comp: 7, inovacao: 0, orientacoes: 6, bancas: 11, discentes: 260 },
+      { siape: "3143237", nome: "RAPHAEL RANIERE DE OLIVEIRA COSTA", lotacao: "ESCOLA MULTICAMPI DE CIÊNCIAS MÉDICAS DO RIO GRANDE DO NORTE", ano: 2019, pilar_didatica_pct: 0.924, pilar_pesquisa_pct: 0.908, pilar_formacao_pct: 0.964, atuacao_media: 9.64, postura_media: 9.82, dp_media: 0.46, qualis_a: 4, biblio_comp: 15, inovacao: 1, orientacoes: 9, bancas: 15, discentes: 969 },
+      { siape: "1177821", nome: "AIRTON FERNANDES GUIMARAES FILHO", lotacao: "ESCOLA DE MÚSICA", ano: 2019, pilar_didatica_pct: 0.965, pilar_pesquisa_pct: 0.835, pilar_formacao_pct: 0.865, atuacao_media: 9.81, postura_media: 9.92, dp_media: 0.33, qualis_a: 0, biblio_comp: 6, inovacao: 9, orientacoes: 5, bancas: 10, discentes: 112 },
+      { siape: "1000153", nome: "FERNANDO ANTONIO DE MELO PEREIRA LHAMAS", lotacao: "DEPARTAMENTO DE CIÊNCIAS ADMINISTRATIVAS - DEPAD", ano: 2019, pilar_didatica_pct: 0.881, pilar_pesquisa_pct: 0.824, pilar_formacao_pct: 0.855, atuacao_media: 9.48, postura_media: 9.75, dp_media: 0.55, qualis_a: 2, biblio_comp: 12, inovacao: 0, orientacoes: 6, bancas: 12, discentes: 220 },
+      { siape: "2294018", nome: "PATRICIA BORBA MARANHAO", lotacao: "DEPARTAMENTO DE DIREITO PÚBLICO", ano: 2019, pilar_didatica_pct: 0.904, pilar_pesquisa_pct: 0.798, pilar_formacao_pct: 0.872, atuacao_media: 9.57, postura_media: 9.80, dp_media: 0.50, qualis_a: 1, biblio_comp: 14, inovacao: 0, orientacoes: 8, bancas: 19, discentes: 245 },
+      { siape: "1554468", nome: "AFRANIO CESAR DE ARAUJO", lotacao: "ESCOLA AGRÍCOLA DE JUNDIAÍ", ano: 2019, pilar_didatica_pct: 0.872, pilar_pesquisa_pct: 0.856, pilar_formacao_pct: 0.862, atuacao_media: 9.46, postura_media: 9.71, dp_media: 0.58, qualis_a: 3, biblio_comp: 11, inovacao: 2, orientacoes: 7, bancas: 11, discentes: 175 },
+      { siape: "2491032", nome: "LUCAS MENEZES DE SOUZA", lotacao: "DEPARTAMENTO DE ENGENHARIA DE COMPUTAÇÃO E AUTOMAÇÃO", ano: 2019, pilar_didatica_pct: 0.815, pilar_pesquisa_pct: 0.885, pilar_formacao_pct: 0.840, atuacao_media: 9.25, postura_media: 9.60, dp_media: 0.72, qualis_a: 4, biblio_comp: 15, inovacao: 3, orientacoes: 6, bancas: 10, discentes: 185 },
+      { siape: "2610944", nome: "HELENA CRISTINA VASCONCELOS", lotacao: "DEPARTAMENTO DE FÍSICA TEÓRICA E EXPERIMENTAL", ano: 2019, pilar_didatica_pct: 0.760, pilar_pesquisa_pct: 0.930, pilar_formacao_pct: 0.795, atuacao_media: 9.05, postura_media: 9.51, dp_media: 0.85, qualis_a: 7, biblio_comp: 8, inovacao: 1, orientacoes: 4, bancas: 9, discentes: 190 },
+      { siape: "2784120", nome: "RODRIGO ALVES NOGUEIRA", lotacao: "DEPARTAMENTO DE COMUNICAÇÃO SOCIAL", ano: 2019, pilar_didatica_pct: 0.855, pilar_pesquisa_pct: 0.710, pilar_formacao_pct: 0.780, atuacao_media: 9.41, postura_media: 9.69, dp_media: 0.61, qualis_a: 0, biblio_comp: 9, inovacao: 6, orientacoes: 5, bancas: 11, discentes: 150 },
+      { siape: "2893105", nome: "CAMILA FERREIRA GOMES", lotacao: "DEPARTAMENTO DE ECONOMIA", ano: 2019, pilar_didatica_pct: 0.790, pilar_pesquisa_pct: 0.745, pilar_formacao_pct: 0.730, atuacao_media: 9.18, postura_media: 9.55, dp_media: 0.78, qualis_a: 1, biblio_comp: 10, inovacao: 0, orientacoes: 4, bancas: 8, discentes: 205 },
+      { siape: "2945112", nome: "TIAGO SANTOS PEREIRA", lotacao: "DEPARTAMENTO DE ENGENHARIA CIVIL", ano: 2019, pilar_didatica_pct: 0.680, pilar_pesquisa_pct: 0.720, pilar_formacao_pct: 0.695, atuacao_media: 8.85, postura_media: 9.35, dp_media: 0.98, qualis_a: 1, biblio_comp: 8, inovacao: 1, orientacoes: 3, bancas: 7, discentes: 230 },
+      { siape: "3012984", nome: "MARIANA COSTA LIMA", lotacao: "DEPARTAMENTO DE HISTÓRIA", ano: 2019, pilar_didatica_pct: 0.830, pilar_pesquisa_pct: 0.640, pilar_formacao_pct: 0.710, atuacao_media: 9.33, postura_media: 9.64, dp_media: 0.67, qualis_a: 0, biblio_comp: 9, inovacao: 0, orientacoes: 4, bancas: 9, discentes: 165 },
+
+      // --- REGISTROS DE 2017, 2018 E 2020 PARA EVOLUÇÃO TEMPORAL E FILTROS ---
+      { siape: "2319264", nome: "CAIO ALANO DE ALMEIDA LINS", lotacao: "FACULDADE DE CIÊNCIAS DA SAÚDE DO TRAIRI - FACISA", ano: 2017, pilar_didatica_pct: 0.942, pilar_pesquisa_pct: 0.935, pilar_formacao_pct: 0.940, atuacao_media: 9.75, postura_media: 9.88, dp_media: 0.39, qualis_a: 6, biblio_comp: 11, inovacao: 1, orientacoes: 8, bancas: 14, discentes: 198 },
+      { siape: "2319264", nome: "CAIO ALANO DE ALMEIDA LINS", lotacao: "FACULDADE DE CIÊNCIAS DA SAÚDE DO TRAIRI - FACISA", ano: 2018, pilar_didatica_pct: 0.958, pilar_pesquisa_pct: 0.960, pilar_formacao_pct: 0.955, atuacao_media: 9.81, postura_media: 9.91, dp_media: 0.35, qualis_a: 8, biblio_comp: 13, inovacao: 2, orientacoes: 10, bancas: 16, discentes: 204 },
+      { siape: "2319264", nome: "CAIO ALANO DE ALMEIDA LINS", lotacao: "FACULDADE DE CIÊNCIAS DA SAÚDE DO TRAIRI - FACISA", ano: 2020, pilar_didatica_pct: 0.971, pilar_pesquisa_pct: 0.978, pilar_formacao_pct: 0.964, atuacao_media: 9.90, postura_media: 9.95, dp_media: 0.29, qualis_a: 10, biblio_comp: 15, inovacao: 2, orientacoes: 12, bancas: 19, discentes: 222 },
+
+      { siape: "1149540", nome: "ADRIANA DA FONTE PORTO CARREIRO", lotacao: "DEPARTAMENTO DE ODONTOLOGIA", ano: 2017, pilar_didatica_pct: 0.948, pilar_pesquisa_pct: 0.975, pilar_formacao_pct: 0.938, atuacao_media: 9.76, postura_media: 9.87, dp_media: 0.40, qualis_a: 10, biblio_comp: 9, inovacao: 2, orientacoes: 8, bancas: 19, discentes: 158 },
+      { siape: "1149540", nome: "ADRIANA DA FONTE PORTO CARREIRO", lotacao: "DEPARTAMENTO DE ODONTOLOGIA", ano: 2018, pilar_didatica_pct: 0.955, pilar_pesquisa_pct: 0.980, pilar_formacao_pct: 0.946, atuacao_media: 9.79, postura_media: 9.89, dp_media: 0.38, qualis_a: 12, biblio_comp: 10, inovacao: 3, orientacoes: 9, bancas: 20, discentes: 160 },
+      { siape: "1149540", nome: "ADRIANA DA FONTE PORTO CARREIRO", lotacao: "DEPARTAMENTO DE ODONTOLOGIA", ano: 2020, pilar_didatica_pct: 0.964, pilar_pesquisa_pct: 0.988, pilar_formacao_pct: 0.955, atuacao_media: 9.84, postura_media: 9.92, dp_media: 0.34, qualis_a: 14, biblio_comp: 12, inovacao: 3, orientacoes: 10, bancas: 23, discentes: 170 },
+
+      { siape: "1645110", nome: "CARLOS ALBERTO MARTINEZ HUITLE", lotacao: "INSTITUTO DE QUÍMICA", ano: 2017, pilar_didatica_pct: 0.830, pilar_pesquisa_pct: 0.994, pilar_formacao_pct: 0.925, atuacao_media: 9.32, postura_media: 9.65, dp_media: 0.68, qualis_a: 18, biblio_comp: 16, inovacao: 3, orientacoes: 9, bancas: 18, discentes: 135 },
+      { siape: "1645110", nome: "CARLOS ALBERTO MARTINEZ HUITLE", lotacao: "INSTITUTO DE QUÍMICA", ano: 2018, pilar_didatica_pct: 0.850, pilar_pesquisa_pct: 0.997, pilar_formacao_pct: 0.935, atuacao_media: 9.40, postura_media: 9.70, dp_media: 0.62, qualis_a: 24, biblio_comp: 20, inovacao: 4, orientacoes: 11, bancas: 20, discentes: 140 },
+      { siape: "1645110", nome: "CARLOS ALBERTO MARTINEZ HUITLE", lotacao: "INSTITUTO DE QUÍMICA", ano: 2020, pilar_didatica_pct: 0.855, pilar_pesquisa_pct: 0.995, pilar_formacao_pct: 0.942, atuacao_media: 9.42, postura_media: 9.71, dp_media: 0.60, qualis_a: 21, biblio_comp: 18, inovacao: 5, orientacoes: 11, bancas: 22, discentes: 150 },
+
+      { siape: "1854321", nome: "MARJORIE CRISTINA ROCHA DA SILVA", lotacao: "DEPARTAMENTO DE INFORMÁTICA E MATEMÁTICA APLICADA (DIMAp)", ano: 2017, pilar_didatica_pct: 0.910, pilar_pesquisa_pct: 0.890, pilar_formacao_pct: 0.880, atuacao_media: 9.58, postura_media: 9.78, dp_media: 0.49, qualis_a: 4, biblio_comp: 14, inovacao: 2, orientacoes: 6, bancas: 12, discentes: 180 },
+      { siape: "1854321", nome: "MARJORIE CRISTINA ROCHA DA SILVA", lotacao: "DEPARTAMENTO DE INFORMÁTICA E MATEMÁTICA APLICADA (DIMAp)", ano: 2018, pilar_didatica_pct: 0.922, pilar_pesquisa_pct: 0.905, pilar_formacao_pct: 0.895, atuacao_media: 9.63, postura_media: 9.81, dp_media: 0.46, qualis_a: 5, biblio_comp: 16, inovacao: 2, orientacoes: 7, bancas: 13, discentes: 188 },
+      { siape: "1854321", nome: "MARJORIE CRISTINA ROCHA DA SILVA", lotacao: "DEPARTAMENTO DE INFORMÁTICA E MATEMÁTICA APLICADA (DIMAp)", ano: 2020, pilar_didatica_pct: 0.940, pilar_pesquisa_pct: 0.925, pilar_formacao_pct: 0.915, atuacao_media: 9.71, postura_media: 9.85, dp_media: 0.41, qualis_a: 6, biblio_comp: 19, inovacao: 3, orientacoes: 9, bancas: 15, discentes: 202 },
+
+      { siape: "2140845", nome: "THAIS SOUZA PASSOS", lotacao: "DEPARTAMENTO DE NUTRIÇÃO", ano: 2018, pilar_didatica_pct: 0.962, pilar_pesquisa_pct: 0.950, pilar_formacao_pct: 0.940, atuacao_media: 9.85, postura_media: 9.91, dp_media: 0.32, qualis_a: 7, biblio_comp: 14, inovacao: 1, orientacoes: 9, bancas: 14, discentes: 185 },
+      { siape: "2140845", nome: "THAIS SOUZA PASSOS", lotacao: "DEPARTAMENTO DE NUTRIÇÃO", ano: 2020, pilar_didatica_pct: 0.978, pilar_pesquisa_pct: 0.968, pilar_formacao_pct: 0.959, atuacao_media: 9.92, postura_media: 9.96, dp_media: 0.27, qualis_a: 9, biblio_comp: 17, inovacao: 2, orientacoes: 11, bancas: 16, discentes: 198 },
+
+      { siape: "3217263", nome: "VICTOR ARAUJO FERRAZ", lotacao: "DEPARTAMENTO DE ENGENHARIA ELÉTRICA", ano: 2018, pilar_didatica_pct: 0.858, pilar_pesquisa_pct: 0.989, pilar_formacao_pct: 0.875, atuacao_media: 9.42, postura_media: 9.70, dp_media: 0.61, qualis_a: 16, biblio_comp: 11, inovacao: 2, orientacoes: 6, bancas: 11, discentes: 160 },
+      { siape: "3217263", nome: "VICTOR ARAUJO FERRAZ", lotacao: "DEPARTAMENTO DE ENGENHARIA ELÉTRICA", ano: 2020, pilar_didatica_pct: 0.872, pilar_pesquisa_pct: 0.998, pilar_formacao_pct: 0.892, atuacao_media: 9.48, postura_media: 9.74, dp_media: 0.57, qualis_a: 45, biblio_comp: 15, inovacao: 3, orientacoes: 8, bancas: 14, discentes: 172 },
+
+      { siape: "1000286", nome: "ORISON MARDEN BANDEIRA DE MELO JUNIOR", lotacao: "DEPARTAMENTO DE LINGUAS E LITERATURAS ESTRANGEIRAS MODERNAS", ano: 2017, pilar_didatica_pct: 0.975, pilar_pesquisa_pct: 0.850, pilar_formacao_pct: 0.895, atuacao_media: 9.80, postura_media: 9.91, dp_media: 0.39, qualis_a: 2, biblio_comp: 18, inovacao: 0, orientacoes: 8, bancas: 15, discentes: 142 },
+      { siape: "1000286", nome: "ORISON MARDEN BANDEIRA DE MELO JUNIOR", lotacao: "DEPARTAMENTO DE LINGUAS E LITERATURAS ESTRANGEIRAS MODERNAS", ano: 2020, pilar_didatica_pct: 0.982, pilar_pesquisa_pct: 0.878, pilar_formacao_pct: 0.920, atuacao_media: 9.86, postura_media: 9.94, dp_media: 0.33, qualis_a: 3, biblio_comp: 22, inovacao: 0, orientacoes: 10, bancas: 18, discentes: 154 },
+
+      { siape: "2086392", nome: "PETALA TUANI CANDIDO DE OLIVEIRA SALVADOR", lotacao: "ESCOLA DE SAÚDE", ano: 2018, pilar_didatica_pct: 0.948, pilar_pesquisa_pct: 0.955, pilar_formacao_pct: 0.949, atuacao_media: 9.76, postura_media: 9.88, dp_media: 0.40, qualis_a: 7, biblio_comp: 17, inovacao: 1, orientacoes: 11, bancas: 25, discentes: 230 },
+      { siape: "2086392", nome: "PETALA TUANI CANDIDO DE OLIVEIRA SALVADOR", lotacao: "ESCOLA DE SAÚDE", ano: 2020, pilar_didatica_pct: 0.960, pilar_pesquisa_pct: 0.968, pilar_formacao_pct: 0.965, atuacao_media: 9.82, postura_media: 9.91, dp_media: 0.36, qualis_a: 9, biblio_comp: 21, inovacao: 1, orientacoes: 13, bancas: 31, discentes: 250 }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO DA APLICAÇÃO
+    // =========================================================================
+    const state = {
+      rawRecords: [...INITIAL_DATA],
+      processedRecords: [],
+      filteredRecords: [],
+      filters: {
+        ano: '2019',
+        metodo: 'media_pond',
+        pesos: 'equal',
+        intraLotacao: false,
+        lotacao: 'ALL',
+        search: '',
+      },
+      sort: {
+        key: 'rank',
+        asc: true,
+      },
+      pagination: {
+        page: 1,
+        pageSize: 10,
+      },
+      charts: {
+        departamentos: null,
+        distribuicao: null,
+        radar: null,
+      }
+    };
+
+    // =========================================================================
+    // 3. UTILITÁRIOS DE FORMATAÇÃO E NOTIFICAÇÃO
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-[#0F2942] text-white border-sky-400/40',
+        success: 'bg-emerald-800 text-white border-emerald-400/40',
+        warning: 'bg-amber-800 text-white border-amber-400/40',
+        error: 'bg-rose-800 text-white border-rose-400/40',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-medium max-w-sm transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 4000);
+    }
+
+    function fmtNum(val, decimals = 2) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '—';
+      return Number(val).toLocaleString('pt-BR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    }
+
+    function fmtPct(pct0to1) {
+      if (pct0to1 === null || pct0to1 === undefined || Number.isNaN(pct0to1)) return '—';
+      return (pct0to1 * 100).toLocaleString('pt-BR', {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      }) + '%';
+    }
+
+    function clamp01(v) {
+      return Math.max(0.001, Math.min(1.0, Number(v) || 0));
+    }
+
+    // =========================================================================
+    // 4. MOTOR DE CÁLCULO METODOLÓGICO (ESPELHANDO O NOTEBOOK PYTHON)
+    // =========================================================================
+    function computeRankPercentiles(items, getter) {
+      // Calcula ranking percentil médio (equivalente ao pandas .rank(pct=True))
+      const n = items.length;
+      if (n === 0) return [];
+      const indexed = items.map((item, idx) => ({ idx, val: getter(item) }));
+      indexed.sort((a, b) => a.val - b.val);
+      const result = new Array(n);
+      let i = 0;
+      while (i < n) {
+        let j = i;
+        while (j + 1 < n && indexed[j + 1].val === indexed[i].val) {
+          j++;
+        }
+        const avgRank = (i + 1 + j + 1) / 2;
+        const pct = avgRank / n;
+        for (let k = i; k <= j; k++) {
+          result[indexed[k].idx] = pct;
+        }
+        i = j + 1;
+      }
+      return result;
+    }
+
+    function spearmanCorrelation(arrX, arrY) {
+      const n = arrX.length;
+      if (n < 3) return null;
+      const rx = computeRankPercentiles(arrX, v => v * n);
+      const ry = computeRankPercentiles(arrY, v => v * n);
+      const meanX = rx.reduce((a, b) => a + b, 0) / n;
+      const meanY = ry.reduce((a, b) => a + b, 0) / n;
+      let num = 0, denX = 0, denY = 0;
+      for (let i = 0; i < n; i++) {
+        const dx = rx[i] - meanX;
+        const dy = ry[i] - meanY;
+        num += dx * dy;
+        denX += dx * dx;
+        denY += dy * dy;
+      }
+      const den = Math.sqrt(denX * denY);
+      return den === 0 ? 1 : num / den;
+    }
+
+    function rebuildDataset() {
+      const { ano, metodo, pesos, intraLotacao } = state.filters;
+
+      // 1. Recorte temporal (Ano específico ou Média 2017–2020 por docente)
+      let base = [];
+      if (ano === 'ALL') {
+        const bySiape = new Map();
+        state.rawRecords.forEach(r => {
+          const key = r.siape || r.nome;
+          if (!bySiape.has(key)) {
+            bySiape.set(key, {
+              siape: r.siape,
+              nome: r.nome,
+              lotacao: r.lotacao,
+              ano: '2017–2020',
+              count: 0,
+              sumDid: 0, sumPesq: 0, sumForm: 0,
+              sumAtu: 0, sumPos: 0, sumDp: 0,
+              sumQa: 0, sumBc: 0, sumIno: 0,
+              sumOri: 0, sumBan: 0, sumDis: 0,
+            });
+          }
+          const acc = bySiape.get(key);
+          acc.count += 1;
+          acc.sumDid += r.pilar_didatica_pct;
+          acc.sumPesq += r.pilar_pesquisa_pct;
+          acc.sumForm += r.pilar_formacao_pct;
+          acc.sumAtu += r.atuacao_media ?? 0;
+          acc.sumPos += r.postura_media ?? 0;
+          acc.sumDp += r.dp_media ?? 0;
+          acc.sumQa += r.qualis_a ?? 0;
+          acc.sumBc += r.biblio_comp ?? 0;
+          acc.sumIno += r.inovacao ?? 0;
+          acc.sumOri += r.orientacoes ?? 0;
+          acc.sumBan += r.bancas ?? 0;
+          acc.sumDis += r.discentes ?? 0;
+        });
+
+        base = Array.from(bySiape.values()).map(acc => ({
+          siape: acc.siape,
+          nome: acc.nome,
+          lotacao: acc.lotacao,
+          ano: acc.ano,
+          pilar_didatica_pct: acc.sumDid / acc.count,
+          pilar_pesquisa_pct: acc.sumPesq / acc.count,
+          pilar_formacao_pct: acc.sumForm / acc.count,
+          atuacao_media: acc.sumAtu / acc.count,
+          postura_media: acc.sumPos / acc.count,
+          dp_media: acc.sumDp / acc.count,
+          qualis_a: Math.round(acc.sumQa / acc.count),
+          biblio_comp: Math.round(acc.sumBc / acc.count),
+          inovacao: Math.round(acc.sumIno / acc.count),
+          orientacoes: Math.round(acc.sumOri / acc.count),
+          bancas: Math.round(acc.sumBan / acc.count),
+          discentes: Math.round(acc.sumDis / acc.count),
+        }));
+      } else {
+        const anoNum = Number(ano);
+        base = state.rawRecords
+          .filter(r => Number(r.ano) === anoNum)
+          .map(r => ({ ...r }));
+      }
+
+      // 2. Normalização Intra-Lotação opcional (para Pesquisa e Formação)
+      if (intraLotacao && base.length > 0) {
+        const groups = new Map();
+        base.forEach((item, idx) => {
+          const lot = item.lotacao || 'NÃO INFORMADA';
+          if (!groups.has(lot)) groups.set(lot, []);
+          groups.get(lot).push(idx);
+        });
+
+        groups.forEach(indices => {
+          // Aplica normalização intra-unidade quando há >= 2 docentes no grupo
+          if (indices.length >= 2) {
+            const subItems = indices.map(i => base[i]);
+            const pesqLoc = computeRankPercentiles(subItems, x => x.pilar_pesquisa_pct);
+            const formLoc = computeRankPercentiles(subItems, x => x.pilar_formacao_pct);
+            indices.forEach((origIdx, localIdx) => {
+              base[origIdx].didatica_eff = base[origIdx].pilar_didatica_pct;
+              base[origIdx].pesquisa_eff = pesqLoc[localIdx];
+              base[origIdx].formacao_eff = formLoc[localIdx];
+            });
+          } else {
+            indices.forEach(origIdx => {
+              base[origIdx].didatica_eff = base[origIdx].pilar_didatica_pct;
+              base[origIdx].pesquisa_eff = base[origIdx].pilar_pesquisa_pct;
+              base[origIdx].formacao_eff = base[origIdx].pilar_formacao_pct;
+            });
+          }
+        });
+      } else {
+        base.forEach(item => {
+          item.didatica_eff = item.pilar_didatica_pct;
+          item.pesquisa_eff = item.pilar_pesquisa_pct;
+          item.formacao_eff = item.pilar_formacao_pct;
+        });
+      }
+
+      // 3. Cálculo dos 3 Scores (espelhando Célula 14 do notebook)
+      const [wD, wP, wF] = pesos === 'institucional' ? [0.50, 0.25, 0.25] : [1 / 3, 1 / 3, 1 / 3];
+
+      base.forEach(item => {
+        const d = clamp01(item.didatica_eff);
+        const p = clamp01(item.pesquisa_eff);
+        const f = clamp01(item.formacao_eff);
+
+        // Categorias discretas 1..5 e 1..10 (np.ceil(pct * k).clip(1, k))
+        item.cat5_did = Math.min(5, Math.max(1, Math.ceil(d * 5)));
+        item.cat5_pesq = Math.min(5, Math.max(1, Math.ceil(p * 5)));
+        item.cat5_form = Math.min(5, Math.max(1, Math.ceil(f * 5)));
+
+        item.cat10_did = Math.min(10, Math.max(1, Math.ceil(d * 10)));
+        item.cat10_pesq = Math.min(10, Math.max(1, Math.ceil(p * 10)));
+        item.cat10_form = Math.min(10, Math.max(1, Math.ceil(f * 10)));
+
+        item.score_mult_1a5 = item.cat5_did * item.cat5_pesq * item.cat5_form;
+        item.score_mult_1a10 = item.cat10_did * item.cat10_pesq * item.cat10_form;
+        item.score_media_pond = (wD * d + wP * p + wF * f) * 100;
+
+        if (metodo === 'mult_1a10') {
+          item.score_active = item.score_mult_1a10;
+        } else if (metodo === 'mult_1a5') {
+          item.score_active = item.score_mult_1a5;
+        } else {
+          item.score_active = item.score_media_pond;
+        }
+      });
+
+      // 4. Ordena pelo Score Ativo para atribuir a Posição Oficial (#rank) no recorte
+      base.sort((a, b) => {
+        if (b.score_active !== a.score_active) return b.score_active - a.score_active;
+        // Desempate secundário pela média ponderada contínua
+        return b.score_media_pond - a.score_media_pond;
+      });
+
+      base.forEach((item, idx) => {
+        item.rank = idx + 1;
+      });
+
+      state.processedRecords = base;
+    }
+
+    // =========================================================================
+    // 5. FILTRAGEM, ORDENAÇÃO E RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function populateLotacaoDropdown() {
+      const select = document.getElementById('filter-lotacao');
+      const currentVal = select.value;
+      const lotacoes = Array.from(new Set(state.rawRecords.map(r => r.lotacao).filter(Boolean))).sort();
+      select.innerHTML = '<option value="ALL">Todas as Unidades (' + lotacoes.length + ')</option>';
+      lotacoes.forEach(lot => {
+        const opt = document.createElement('option');
+        opt.value = lot;
+        opt.textContent = lot;
+        select.appendChild(opt);
+      });
+      if (lotacoes.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = 'ALL';
+        state.filters.lotacao = 'ALL';
+      }
+    }
+
+    function applyFiltersAndSort() {
+      const { lotacao, search } = state.filters;
+      const q = search.trim().toUpperCase();
+
+      let list = state.processedRecords.filter(item => {
+        if (lotacao !== 'ALL' && item.lotacao !== lotacao) return false;
+        if (q) {
+          const matchNome = (item.nome || '').toUpperCase().includes(q);
+          const matchSiape = String(item.siape || '').includes(q);
+          if (!matchNome && !matchSiape) return false;
+        }
+        return true;
+      });
+
+      // Ordenação da tabela
+      const { key, asc } = state.sort;
+      const dir = asc ? 1 : -1;
+      list.sort((a, b) => {
+        if (key === 'rank') return (a.rank - b.rank) * dir;
+        if (key === 'nome') return a.nome.localeCompare(b.nome, 'pt-BR') * dir;
+        if (key === 'lotacao') return a.lotacao.localeCompare(b.lotacao, 'pt-BR') * dir;
+        if (key === 'ano') return String(a.ano).localeCompare(String(b.ano)) * dir;
+        if (key === 'didatica') return (a.didatica_eff - b.didatica_eff) * dir;
+        if (key === 'pesquisa') return (a.pesquisa_eff - b.pesquisa_eff) * dir;
+        if (key === 'formacao') return (a.formacao_eff - b.formacao_eff) * dir;
+        if (key === 'score') return (a.score_active - b.score_active) * dir;
+        return 0;
+      });
+
+      state.filteredRecords = list;
+    }
+
+    function formatActiveScore(val) {
+      const m = state.filters.metodo;
+      if (m === 'media_pond') return fmtNum(val, 2);
+      return Math.round(val).toLocaleString('pt-BR');
+    }
+
+    function getMethodMeta() {
+      const m = state.filters.metodo;
+      if (m === 'mult_1a10') {
+        return { label: 'Multiplicativo 1–10', scale: 'Escala 1 a 1.000', max: 1000 };
+      }
+      if (m === 'mult_1a5') {
+        return { label: 'Multiplicativo 1–5', scale: 'Escala 1 a 125', max: 125 };
+      }
+      return { label: 'Média Ponderada Contínua', scale: 'Escala 0 a 100', max: 100 };
+    }
+
+    function renderKPIs() {
+      const list = state.filteredRecords;
+      const meta = getMethodMeta();
+
+      document.getElementById('kpi-total').textContent = list.length.toLocaleString('pt-BR');
+      document.getElementById('kpi-total-sub').textContent =
+        state.filters.lotacao === 'ALL'
+          ? `Ano: ${state.filters.ano === 'ALL' ? '2017–2020' : state.filters.ano}`
+          : 'Filtrado por unidade';
+
+      if (list.length === 0) {
+        document.getElementById('kpi-media').textContent = '—';
+        document.getElementById('kpi-media-sub').textContent = meta.scale;
+        document.getElementById('kpi-lider-nome').textContent = 'Nenhum docente';
+        document.getElementById('kpi-lider-dept').textContent = 'Ajuste os filtros';
+        document.getElementById('kpi-spearman').textContent = '—';
+        return;
+      }
+
+      const avgScore = list.reduce((acc, r) => acc + r.score_active, 0) / list.length;
+      document.getElementById('kpi-media').textContent =
+        state.filters.metodo === 'media_pond' ? fmtNum(avgScore, 2) : fmtNum(avgScore, 1);
+      document.getElementById('kpi-media-sub').textContent = meta.scale;
+
+      // Líder do filtro atual (menor rank)
+      const leader = list.reduce((best, cur) => (cur.rank < best.rank ? cur : best), list[0]);
+      const leaderEl = document.getElementById('kpi-lider-nome');
+      leaderEl.textContent = `${leader.nome} (${formatActiveScore(leader.score_active)})`;
+      leaderEl.title = leader.nome;
+      document.getElementById('kpi-lider-dept').textContent = leader.lotacao;
+
+      // Correlação de Spearman entre Média Ponderada e Mult 1-10
+      const rho = spearmanCorrelation(
+        list.map(r => r.score_media_pond),
+        list.map(r => r.score_mult_1a10)
+      );
+      document.getElementById('kpi-spearman').textContent = rho !== null ? fmtNum(rho, 3) : '—';
+    }
+
+    function renderPodium() {
+      const grid = document.getElementById('podium-grid');
+      const meta = getMethodMeta();
+      document.getElementById('podium-subtitle').textContent = `Ordenado por ${meta.label} (${meta.scale})`;
+
+      // Pega os top 3 pelo rank oficial dentro do filtro
+      const top3 = [...state.filteredRecords]
+        .sort((a, b) => a.rank - b.rank)
+        .slice(0, 3);
+
+      if (top3.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200 text-sm text-slate-500">
+            Nenhum docente encontrado com os filtros selecionados.
+          </div>`;
+        return;
+      }
+
+      const styles = [
+        {
+          border: 'border-amber-300 ring-2 ring-amber-400/20',
+          badgeBg: 'bg-amber-400 text-slate-950',
+          medal: '1º Lugar',
+          scoreColor: 'text-[#004B87]',
+        },
+        {
+          border: 'border-slate-300',
+          badgeBg: 'bg-slate-200 text-slate-800',
+          medal: '2º Lugar',
+          scoreColor: 'text-[#0F2942]',
+        },
+        {
+          border: 'border-orange-200',
+          badgeBg: 'bg-orange-100 text-orange-900',
+          medal: '3º Lugar',
+          scoreColor: 'text-[#0F2942]',
+        },
+      ];
+
+      grid.innerHTML = top3.map((doc, idx) => {
+        const st = styles[idx] || styles[2];
+        const dPct = (doc.didatica_eff * 100).toFixed(1);
+        const pPct = (doc.pesquisa_eff * 100).toFixed(1);
+        const fPct = (doc.formacao_eff * 100).toFixed(1);
+
+        return `
+          <article class="bg-white rounded-2xl p-5 shadow-sm border ${st.border} flex flex-col justify-between hover:shadow-md transition">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold ${st.badgeBg}">
+                  <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                  </svg>
+                  ${st.medal} (#${doc.rank})
+                </span>
+                <span class="text-2xl font-extrabold ${st.scoreColor}">${formatActiveScore(doc.score_active)}</span>
+              </div>
+
+              <h3 class="text-sm font-bold text-[#0F2942] leading-snug line-clamp-1" title="${doc.nome}">${doc.nome}</h3>
+              <p class="text-xs text-slate-500 mt-0.5 line-clamp-1" title="${doc.lotacao}">${doc.lotacao}</p>
+
+              <!-- Barras de Progresso dos 3 Pilares -->
+              <div class="mt-4 space-y-2.5">
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium mb-1">
+                    <span class="text-slate-600">Qualidade Didática</span>
+                    <span class="font-bold text-[#004B87]">${fmtPct(doc.didatica_eff)}</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#004B87] rounded-full" style="width: ${dPct}%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium mb-1">
+                    <span class="text-slate-600">Produção &amp; Inovação</span>
+                    <span class="font-bold text-[#0284C7]">${fmtPct(doc.pesquisa_eff)}</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-[#0284C7] rounded-full" style="width: ${pPct}%"></div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-[11px] font-medium mb-1">
+                    <span class="text-slate-600">Formação &amp; Alcance</span>
+                    <span class="font-bold text-emerald-600">${fmtPct(doc.formacao_eff)}</span>
+                  </div>
+                  <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${fPct}%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" onclick="openDocenteModal('${doc.siape}', '${doc.ano}')" class="mt-4 w-full py-2 px-3 rounded-xl text-xs font-semibold text-[#004B87] bg-sky-50 hover:bg-sky-100 transition">
+              Ver Perfil Analítico
+            </button>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderCharts() {
+      const list = state.filteredRecords;
+
+      // --- GRÁFICO 1: TOP UNIDADES POR MÉDIA DOS 3 PILARES ---
+      const deptMap = new Map();
+      list.forEach(r => {
+        const lot = r.lotacao || 'OUTROS';
+        if (!deptMap.has(lot)) {
+          deptMap.set(lot, { count: 0, did: 0, pesq: 0, form: 0, score: 0 });
+        }
+        const d = deptMap.get(lot);
+        d.count += 1;
+        d.did += r.didatica_eff * 100;
+        d.pesq += r.pesquisa_eff * 100;
+        d.form += r.formacao_eff * 100;
+        d.score += r.score_active;
+      });
+
+      const topDepts = Array.from(deptMap.entries())
+        .map(([name, v]) => ({
+          name: name.length > 26 ? name.slice(0, 24) + '…' : name,
+          fullName: name,
+          did: v.did / v.count,
+          pesq: v.pesq / v.count,
+          form: v.form / v.count,
+          avgScore: v.score / v.count,
+        }))
+        .sort((a, b) => b.avgScore - a.avgScore)
+        .slice(0, 7);
+
+      const ctx1 = document.getElementById('chart-departamentos').getContext('2d');
+      if (state.charts.departamentos) state.charts.departamentos.destroy();
+
+      state.charts.departamentos = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: topDepts.map(d => d.name),
+          datasets: [
+            {
+              label: 'Didática (%)',
+              data: topDepts.map(d => Number(d.did.toFixed(1))),
+              backgroundColor: '#004B87',
+              borderRadius: 4,
+            },
+            {
+              label: 'Pesquisa (%)',
+              data: topDepts.map(d => Number(d.pesq.toFixed(1))),
+              backgroundColor: '#0284C7',
+              borderRadius: 4,
+            },
+            {
+              label: 'Formação (%)',
+              data: topDepts.map(d => Number(d.form.toFixed(1))),
+              backgroundColor: '#10B981',
+              borderRadius: 4,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                title: (items) => topDepts[items[0].dataIndex]?.fullName || ''
+              }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, max: 100, grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      // --- GRÁFICO 2: EVOLUÇÃO ANUAL (SE ANO == ALL) OU DISTRIBUIÇÃO DE SCORES ---
+      const ctx2 = document.getElementById('chart-distribuicao').getContext('2d');
+      if (state.charts.distribuicao) state.charts.distribuicao.destroy();
+
+      if (state.filters.ano === 'ALL') {
+        document.getElementById('chart2-title').textContent = 'Evolução Temporal do Desempenho Médio (2017–2020)';
+        document.getElementById('chart2-subtitle').textContent = 'Média anual dos 3 pilares percentis na base carregada';
+
+        const anos = [2017, 2018, 2019, 2020];
+        const didSerie = [], pesqSerie = [], formSerie = [];
+        anos.forEach(yr => {
+          const sub = state.rawRecords.filter(r => Number(r.ano) === yr && (state.filters.lotacao === 'ALL' || r.lotacao === state.filters.lotacao));
+          if (sub.length === 0) {
+            didSerie.push(null); pesqSerie.push(null); formSerie.push(null);
+          } else {
+            didSerie.push(Number(((sub.reduce((s, x) => s + x.pilar_didatica_pct, 0) / sub.length) * 100).toFixed(1)));
+            pesqSerie.push(Number(((sub.reduce((s, x) => s + x.pilar_pesquisa_pct, 0) / sub.length) * 100).toFixed(1)));
+            formSerie.push(Number(((sub.reduce((s, x) => s + x.pilar_formacao_pct, 0) / sub.length) * 100).toFixed(1)));
+          }
+        });
+
+        state.charts.distribuicao = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels: anos.map(String),
+            datasets: [
+              { label: 'Didática (%)', data: didSerie, borderColor: '#004B87', backgroundColor: '#004B87', tension: 0.3, borderWidth: 2.5 },
+              { label: 'Pesquisa (%)', data: pesqSerie, borderColor: '#0284C7', backgroundColor: '#0284C7', tension: 0.3, borderWidth: 2.5 },
+              { label: 'Formação (%)', data: formSerie, borderColor: '#10B981', backgroundColor: '#10B981', tension: 0.3, borderWidth: 2.5 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              y: { min: 50, max: 100, grid: { color: '#F1F5F9' }, ticks: { font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+          }
+        });
+      } else {
+        const meta = getMethodMeta();
+        document.getElementById('chart2-title').textContent = `Distribuição dos Scores — ${meta.label}`;
+        document.getElementById('chart2-subtitle').textContent = `Quantidade de docentes por faixa de pontuação (${meta.scale})`;
+
+        const bins = 5;
+        const step = meta.max / bins;
+        const labels = [];
+        const counts = new Array(bins).fill(0);
+
+        for (let b = 0; b < bins; b++) {
+          const low = Math.round(b * step);
+          const high = Math.round((b + 1) * step);
+          labels.push(`${low}–${high}`);
+        }
+
+        list.forEach(r => {
+          const idx = Math.min(bins - 1, Math.max(0, Math.floor(r.score_active / step)));
+          counts[idx] += 1;
+        });
+
+        state.charts.distribuicao = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Docentes na Faixa',
+              data: counts,
+              backgroundColor: ['#94A3B8', '#64748B', '#38BDF8', '#0284C7', '#004B87'],
+              borderRadius: 6,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { precision: 0, font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('ranking-tbody');
+      const total = state.filteredRecords.length;
+      const { pageSize } = state.pagination;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (state.pagination.page > totalPages) state.pagination.page = totalPages;
+
+      const start = (state.pagination.page - 1) * pageSize;
+      const slice = state.filteredRecords.slice(start, start + pageSize);
+
+      document.getElementById('table-count-info').textContent =
+        `Exibindo ${total === 0 ? 0 : start + 1}–${Math.min(start + pageSize, total)} de ${total.toLocaleString('pt-BR')} registros elegíveis`;
+
+      if (slice.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="9" class="py-10 px-4 text-center text-sm text-slate-500">
+              Nenhum docente corresponde aos critérios de filtro atuais.
+            </td>
+          </tr>`;
+      } else {
+        tbody.innerHTML = slice.map(doc => {
+          let rankBadge = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">#${doc.rank}</span>`;
+          if (doc.rank === 1) {
+            rankBadge = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 shadow-xs">#1</span>`;
+          } else if (doc.rank === 2) {
+            rankBadge = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg text-xs font-extrabold bg-slate-200 text-slate-800">#2</span>`;
+          } else if (doc.rank === 3) {
+            rankBadge = `<span class="inline-flex items-center justify-center w-8 h-7 rounded-lg text-xs font-extrabold bg-orange-100 text-orange-900">#3</span>`;
+          }
+
+          return `
+            <tr class="hover:bg-sky-50/50 transition">
+              <td class="py-3.5 px-4 whitespace-nowrap">${rankBadge}</td>
+              <td class="py-3.5 px-4">
+                <div class="font-bold text-[#0F2942] text-xs sm:text-sm">${doc.nome}</div>
+                <div class="text-[11px] text-slate-400 font-mono">SIAPE: ${doc.siape || 'N/I'}</div>
+              </td>
+              <td class="py-3.5 px-4 text-xs text-slate-600 max-w-xs">
+                <div class="line-clamp-2" title="${doc.lotacao}">${doc.lotacao}</div>
+              </td>
+              <td class="py-3.5 px-3 text-center text-xs font-semibold text-slate-600 whitespace-nowrap">${doc.ano}</td>
+              <td class="py-3.5 px-3 text-right text-xs font-semibold text-[#004B87] whitespace-nowrap">${fmtPct(doc.didatica_eff)}</td>
+              <td class="py-3.5 px-3 text-right text-xs font-semibold text-[#0284C7] whitespace-nowrap">${fmtPct(doc.pesquisa_eff)}</td>
+              <td class="py-3.5 px-3 text-right text-xs font-semibold text-emerald-700 whitespace-nowrap">${fmtPct(doc.formacao_eff)}</td>
+              <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-[#0F2942] text-white font-extrabold text-xs sm:text-sm">
+                  ${formatActiveScore(doc.score_active)}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                <button type="button" onclick="openDocenteModal('${doc.siape}', '${doc.ano}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#004B87] bg-sky-50 hover:bg-[#0284C7] hover:text-white border border-sky-200/80 transition">
+                  Detalhes
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Renderiza Paginação
+      document.getElementById('pagination-info').textContent = `Página ${state.pagination.page} de ${totalPages}`;
+      const controls = document.getElementById('pagination-controls');
+      const prevDisabled = state.pagination.page <= 1 ? 'opacity-40 pointer-events-none' : '';
+      const nextDisabled = state.pagination.page >= totalPages ? 'opacity-40 pointer-events-none' : '';
+
+      controls.innerHTML = `
+        <button type="button" onclick="changePage(${state.pagination.page - 1})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition ${prevDisabled}">
+          Anterior
+        </button>
+        <button type="button" onclick="changePage(${state.pagination.page + 1})" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition ${nextDisabled}">
+          Próxima
+        </button>
+      `;
+
+      // Atualiza indicadores visuais de ordenação no cabeçalho
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        const indicator = th.querySelector('.sort-indicator');
+        if (th.dataset.sort === state.sort.key) {
+          indicator.textContent = state.sort.asc ? '↑' : '↓';
+          th.classList.add('text-[#004B87]');
+        } else {
+          indicator.textContent = '';
+          th.classList.remove('text-[#004B87]');
+        }
+      });
+    }
+
+    function refreshAll() {
+      // Habilita/desabilita seletor de pesos conforme o método
+      const pesosSelect = document.getElementById('filter-pesos');
+      pesosSelect.disabled = state.filters.metodo !== 'media_pond';
+      pesosSelect.classList.toggle('opacity-50', pesosSelect.disabled);
+
+      rebuildDataset();
+      applyFiltersAndSort();
+      renderKPIs();
+      renderPodium();
+      renderCharts();
+      renderTable();
+    }
+
+    window.changePage = function(newPage) {
+      state.pagination.page = Math.max(1, newPage);
+      renderTable();
+    };
+
+    // =========================================================================
+    // 6. MODAL DE DETALHES DO DOCENTE (COM GRÁFICO RADAR)
+    // =========================================================================
+    window.openDocenteModal = function(siape, ano) {
+      const doc = state.processedRecords.find(r => String(r.siape) === String(siape) && String(r.ano) === String(ano));
+      if (!doc) return;
+
+      document.getElementById('md-rank-badge').textContent = `#${doc.rank} no Recorte`;
+      document.getElementById('md-siape').textContent = `SIAPE: ${doc.siape || 'N/I'}`;
+      document.getElementById('md-ano').textContent = `Ano: ${doc.ano}`;
+      document.getElementById('md-nome').textContent = doc.nome;
+      document.getElementById('md-lotacao').textContent = doc.lotacao;
+
+      document.getElementById('md-score-pond').textContent = fmtNum(doc.score_media_pond, 2);
+      document.getElementById('md-score-10').textContent = doc.score_mult_1a10.toLocaleString('pt-BR');
+      document.getElementById('md-score-5').textContent = doc.score_mult_1a5.toLocaleString('pt-BR');
+
+      document.getElementById('md-p1-pct').textContent = fmtPct(doc.didatica_eff);
+      document.getElementById('md-p2-pct').textContent = fmtPct(doc.pesquisa_eff);
+      document.getElementById('md-p3-pct').textContent = fmtPct(doc.formacao_eff);
+
+      document.getElementById('md-sub-atu').textContent = doc.atuacao_media ? fmtNum(doc.atuacao_media, 2) : 'N/D';
+      document.getElementById('md-sub-pos').textContent = doc.postura_media ? fmtNum(doc.postura_media, 2) : 'N/D';
+      document.getElementById('md-sub-dp').textContent = doc.dp_media ? fmtNum(doc.dp_media, 2) : 'N/D';
+
+      document.getElementById('md-sub-qa').textContent = doc.qualis_a ?? 'N/D';
+      document.getElementById('md-sub-bc').textContent = doc.biblio_comp ?? 'N/D';
+      document.getElementById('md-sub-ino').textContent = doc.inovacao ?? 'N/D';
+
+      document.getElementById('md-sub-ori').textContent = doc.orientacoes ?? 'N/D';
+      document.getElementById('md-sub-ban').textContent = doc.bancas ?? 'N/D';
+      document.getElementById('md-sub-dis').textContent = doc.discentes ?? 'N/D';
+
+      // Calcula médias da UFRN e da mesma Lotação no recorte atual
+      const all = state.processedRecords;
+      const sameDept = all.filter(r => r.lotacao === doc.lotacao);
+
+      const avgUfrn = [
+        (all.reduce((s, r) => s + r.didatica_eff, 0) / all.length) * 100,
+        (all.reduce((s, r) => s + r.pesquisa_eff, 0) / all.length) * 100,
+        (all.reduce((s, r) => s + r.formacao_eff, 0) / all.length) * 100,
+      ];
+
+      const avgDept = [
+        (sameDept.reduce((s, r) => s + r.didatica_eff, 0) / sameDept.length) * 100,
+        (sameDept.reduce((s, r) => s + r.pesquisa_eff, 0) / sameDept.length) * 100,
+        (sameDept.reduce((s, r) => s + r.formacao_eff, 0) / sameDept.length) * 100,
+      ];
+
+      const modal = document.getElementById('modal-docente');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const ctxRadar = document.getElementById('chart-radar-docente').getContext('2d');
+      if (state.charts.radar) state.charts.radar.destroy();
+
+      state.charts.radar = new Chart(ctxRadar, {
+        type: 'radar',
+        data: {
+          labels: ['Qualidade Didática', 'Produção & Inovação', 'Formação & Alcance'],
+          datasets: [
+            {
+              label: 'Docente',
+              data: [
+                Number((doc.didatica_eff * 100).toFixed(1)),
+                Number((doc.pesquisa_eff * 100).toFixed(1)),
+                Number((doc.formacao_eff * 100).toFixed(1)),
+              ],
+              backgroundColor: 'rgba(2, 132, 199, 0.25)',
+              borderColor: '#0284C7',
+              pointBackgroundColor: '#004B87',
+              borderWidth: 2,
+            },
+            {
+              label: 'Média da Lotação',
+              data: avgDept.map(v => Number(v.toFixed(1))),
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              borderColor: '#10B981',
+              borderDash: [4, 4],
+              borderWidth: 1.5,
+            },
+            {
+              label: 'Média UFRN',
+              data: avgUfrn.map(v => Number(v.toFixed(1))),
+              backgroundColor: 'rgba(100, 116, 139, 0.10)',
+              borderColor: '#64748B',
+              borderWidth: 1.5,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+          },
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 25, font: { size: 9 }, backdropColor: 'transparent' },
+              pointLabels: { font: { size: 10, weight: '600' } }
+            }
+          }
+        }
+      });
+    };
+
+    // =========================================================================
+    // 7. IMPORTAÇÃO DE CSV / JSON EXPORTADO DO NOTEBOOK PYTHON
+    // =========================================================================
+    function normalizeImportedRows(rows) {
+      // Mapeia colunas do notebook (base_curada ou df_eleg) para o formato do app
+      const mapped = [];
+      const validRows = rows.filter(r => r && (r.nome || r.nome_norm));
+
+      if (validRows.length === 0) return [];
+
+      // Verifica se já possui pilar_didatica_pct; caso contrário, calcula a partir das colunas brutas do notebook
+      const hasPrecomputedPilars = validRows[0].pilar_didatica_pct !== undefined && validRows[0].pilar_didatica_pct !== '';
+
+      if (hasPrecomputedPilars) {
+        validRows.forEach(r => {
+          mapped.push({
+            siape: String(r.siape || '').trim(),
+            nome: String(r.nome || r.nome_norm || '').trim(),
+            lotacao: String(r.lotacao || 'NÃO INFORMADA').trim(),
+            ano: Number(r.ano) || 2019,
+            pilar_didatica_pct: Number(String(r.pilar_didatica_pct).replace(',', '.')) || 0,
+            pilar_pesquisa_pct: Number(String(r.pilar_pesquisa_pct).replace(',', '.')) || 0,
+            pilar_formacao_pct: Number(String(r.pilar_formacao_pct).replace(',', '.')) || 0,
+            atuacao_media: r.atuacao_profissional_media_ponderada ? Number(String(r.atuacao_profissional_media_ponderada).replace(',', '.')) : null,
+            postura_media: r.postura_profissional_media_ponderada ? Number(String(r.postura_profissional_media_ponderada).replace(',', '.')) : null,
+            dp_media: r.atuacao_profissional_DP_ponderada ? Number(String(r.atuacao_profissional_DP_ponderada).replace(',', '.')) : null,
+            qualis_a: r.revista_a1 !== undefined ? (Number(r.revista_a1 || 0) + Number(r.revista_a2 || 0)) : null,
+            biblio_comp: r.revista_b1 !== undefined ? (Number(r.revista_b1 || 0) + Number(r.revista_b2 || 0) + Number(r.livro_publicado || 0) + Number(r.capitulo_de_livro_publicado || 0)) : null,
+            inovacao: r.produto_tecnologico !== undefined ? (Number(r.patente_concedida || 0) + Number(r.produto_tecnologico || 0)) : null,
+            orientacoes: r.orientacoes_ic_concluidas !== undefined ? (Number(r.orientacoes_ic_concluidas || 0) + Number(r.orientacoes_tcc_graduacao || 0)) : null,
+            bancas: r.participacao_banca_doutorado !== undefined ? (Number(r.participacao_banca_doutorado || 0) + Number(r.participacao_banca_graduacao || 0)) : null,
+            discentes: r.total_discentes_avaliados !== undefined ? Number(r.total_discentes_avaliados || 0) : null,
+          });
+        });
+      } else {
+        // Caso o usuário importe diretamente base_curada_docentes_2017_2020.csv (sem os percentis pré-calculados)
+        const eleg = validRows.filter(r => {
+          const admApos = String(r.flag_admitido_apos_ano || '').toLowerCase() === 'true';
+          const temEns = String(r.tem_dados_ensino || 'true').toLowerCase() === 'true';
+          const temPesq = String(r.tem_dados_pesquisa || 'true').toLowerCase() === 'true';
+          return !admApos && temEns && temPesq;
+        });
+
+        const byYear = new Map();
+        eleg.forEach(r => {
+          const yr = Number(r.ano) || 2019;
+          if (!byYear.has(yr)) byYear.set(yr, []);
+          byYear.get(yr).push(r);
+        });
+
+        byYear.forEach((yrRows, yr) => {
+          const atuPct = computeRankPercentiles(yrRows, r => Number(String(r.atuacao_profissional_media_ponderada || 0).replace(',', '.')));
+          const posPct = computeRankPercentiles(yrRows, r => Number(String(r.postura_profissional_media_ponderada || 0).replace(',', '.')));
+          const qaPct = computeRankPercentiles(yrRows, r => Number(r.revista_a1 || 0) + 0.85 * Number(r.revista_a2 || 0));
+          const bcPct = computeRankPercentiles(yrRows, r =>
+            Number(r.revista_b1 || 0) + Number(r.revista_b2 || 0) + Number(r.revista_b3 || 0) +
+            2 * Number(r.livro_publicado || 0) + Number(r.capitulo_de_livro_publicado || 0) +
+            Number(r.publicacao_em_evento_trabalho_completo || 0)
+          );
+          const oriPct = computeRankPercentiles(yrRows, r => 1.5 * Number(r.orientacoes_ic_concluidas || 0) + Number(r.orientacoes_tcc_graduacao || 0));
+          const banPct = computeRankPercentiles(yrRows, r => 2 * Number(r.participacao_banca_doutorado || 0) + 0.5 * Number(r.participacao_banca_graduacao || 0));
+
+          const rawDid = yrRows.map((_, i) => 0.55 * atuPct[i] + 0.45 * posPct[i]);
+          const rawPesq = yrRows.map((_, i) => 0.60 * qaPct[i] + 0.40 * bcPct[i]);
+          const rawForm = yrRows.map((_, i) => 0.55 * oriPct[i] + 0.45 * banPct[i]);
+
+          const finalDid = computeRankPercentiles(rawDid, v => v);
+          const finalPesq = computeRankPercentiles(rawPesq, v => v);
+          const finalForm = computeRankPercentiles(rawForm, v => v);
+
+          yrRows.forEach((r, i) => {
+            mapped.push({
+              siape: String(r.siape || '').trim(),
+              nome: String(r.nome || r.nome_norm || '').trim(),
+              lotacao: String(r.lotacao || 'NÃO INFORMADA').trim(),
+              ano: yr,
+              pilar_didatica_pct: finalDid[i],
+              pilar_pesquisa_pct: finalPesq[i],
+              pilar_formacao_pct: finalForm[i],
+              atuacao_media: Number(String(r.atuacao_profissional_media_ponderada || 0).replace(',', '.')) || null,
+              postura_media: Number(String(r.postura_profissional_media_ponderada || 0).replace(',', '.')) || null,
+              dp_media: Number(String(r.atuacao_profissional_DP_ponderada || 0).replace(',', '.')) || null,
+              qualis_a: Number(r.revista_a1 || 0) + Number(r.revista_a2 || 0),
+              biblio_comp: Number(r.revista_b1 || 0) + Number(r.revista_b2 || 0) + Number(r.livro_publicado || 0),
+              inovacao: Number(r.patente_concedida || 0) + Number(r.produto_tecnologico || 0),
+              orientacoes: Number(r.orientacoes_ic_concluidas || 0) + Number(r.orientacoes_tcc_graduacao || 0),
+              bancas: Number(r.participacao_banca_doutorado || 0) + Number(r.participacao_banca_graduacao || 0),
+              discentes: Number(r.total_discentes_avaliados || 0),
+            });
+          });
+        });
+      }
+
+      return mapped;
+    }
+
+    function handleFileImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (ext === 'json') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const rows = Array.isArray(parsed) ? parsed : (parsed.data || []);
+            const normalized = normalizeImportedRows(rows);
+            if (normalized.length === 0) throw new Error('Nenhum registro válido encontrado no JSON.');
+            state.rawRecords = normalized;
+            applyImportedState(file.name, normalized.length);
+          } catch (err) {
+            showToast(`Erro ao ler JSON: ${err.message}`, 'error');
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else {
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => {
+            try {
+              const normalized = normalizeImportedRows(results.data);
+              if (normalized.length === 0) throw new Error('Colunas incompatíveis ou arquivo vazio.');
+              state.rawRecords = normalized;
+              applyImportedState(file.name, normalized.length);
+            } catch (err) {
+              showToast(`Erro ao processar CSV: ${err.message}`, 'error');
+            }
+          },
+          error: (err) => {
+            showToast(`Falha na leitura do CSV: ${err.message}`, 'error');
+          }
+        });
+      }
+      event.target.value = '';
+    }
+
+    function applyImportedState(fileName, count) {
+      populateLotacaoDropdown();
+      const anosDisponiveis = Array.from(new Set(state.rawRecords.map(r => String(r.ano))));
+      if (!anosDisponiveis.includes(state.filters.ano) && state.filters.ano !== 'ALL') {
+        state.filters.ano = anosDisponiveis.includes('2019') ? '2019' : 'ALL';
+        document.getElementById('filter-ano').value = state.filters.ano;
+      }
+      state.pagination.page = 1;
+      document.getElementById('dataset-badge').textContent = `Arquivo: ${fileName} (${count.toLocaleString('pt-BR')} reg.)`;
+      refreshAll();
+      showToast(`Base "${fileName}" importada com sucesso (${count.toLocaleString('pt-BR')} registros)!`, 'success');
+    }
+
+    // =========================================================================
+    // 8. EXPORTAÇÃO DO RANKING FILTRADO EM CSV
+    // =========================================================================
+    function exportFilteredCSV() {
+      if (state.filteredRecords.length === 0) {
+        showToast('Não há registros filtrados para exportar.', 'warning');
+        return;
+      }
+
+      const headers = [
+        'posicao', 'siape', 'nome', 'lotacao', 'ano',
+        'pilar_didatica_pct', 'pilar_pesquisa_pct', 'pilar_formacao_pct',
+        'score_media_pond', 'score_mult_1a10', 'score_mult_1a5'
+      ];
+
+      const lines = [headers.join(';')];
+      state.filteredRecords.forEach(r => {
+        lines.push([
+          r.rank,
+          r.siape,
+          `"${(r.nome || '').replace(/"/g, '""')}"`,
+          `"${(r.lotacao || '').replace(/"/g, '""')}"`,
+          r.ano,
+          r.didatica_eff.toFixed(4),
+          r.pesquisa_eff.toFixed(4),
+          r.formacao_eff.toFixed(4),
+          r.score_media_pond.toFixed(2),
+          r.score_mult_1a10,
+          r.score_mult_1a5
+        ].join(';'));
+      });
+
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ranking_docentes_ufrn_${state.filters.ano}_${state.filters.metodo}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Ranking exportado em CSV com sucesso!', 'success');
+    }
+
+    // =========================================================================
+    // 9. INICIALIZAÇÃO E LISTENERS DE EVENTOS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      populateLotacaoDropdown();
+      refreshAll();
+
+      // Filtros
+      document.getElementById('filter-ano').addEventListener('change', (e) => {
+        state.filters.ano = e.target.value;
+        state.pagination.page = 1;
+        refreshAll();
+      });
+
+      document.getElementById('filter-metodo').addEventListener('change', (e) => {
+        state.filters.metodo = e.target.value;
+        state.pagination.page = 1;
+        refreshAll();
+      });
+
+      document.getElementById('filter-pesos').addEventListener('change', (e) => {
+        state.filters.pesos = e.target.value;
+        state.pagination.page = 1;
+        refreshAll();
+      });
+
+      document.getElementById('toggle-intra-lotacao').addEventListener('change', (e) => {
+        state.filters.intraLotacao = e.target.checked;
+        state.pagination.page = 1;
+        refreshAll();
+        showToast(
+          e.target.checked
+            ? 'Normalização intra-lotação ativada (comparação entre pares da mesma unidade).'
+            : 'Normalização global ativada (comparação entre toda a UFRN).',
+          'info'
+        );
+      });
+
+      document.getElementById('filter-lotacao').addEventListener('change', (e) => {
+        state.filters.lotacao = e.target.value;
+        state.pagination.page = 1;
+        applyFiltersAndSort();
+        renderKPIs();
+        renderPodium();
+        renderCharts();
+        renderTable();
+      });
+
+      document.getElementById('filter-search').addEventListener('input', (e) => {
+        state.filters.search = e.target.value;
+        state.pagination.page = 1;
+        applyFiltersAndSort();
+        renderKPIs();
+        renderPodium();
+        renderTable();
+      });
+
+      document.getElementById('page-size').addEventListener('change', (e) => {
+        state.pagination.pageSize = Number(e.target.value);
+        state.pagination.page = 1;
+        renderTable();
+      });
+
+      // Ordenação nas colunas da tabela
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.sort;
+          if (state.sort.key === key) {
+            state.sort.asc = !state.sort.asc;
+          } else {
+            state.sort.key = key;
+            state.sort.asc = (key === 'rank' || key === 'nome' || key === 'lotacao');
+          }
+          applyFiltersAndSort();
+          renderTable();
+        });
+      });
+
+      // Importação e Exportação
+      document.getElementById('file-import').addEventListener('change', handleFileImport);
+      document.getElementById('btn-export-csv').addEventListener('click', exportFilteredCSV);
+
+      // Modais
+      const modalDoc = document.getElementById('modal-docente');
+      const modalMet = document.getElementById('modal-metodologia');
+
+      document.getElementById('close-modal-docente').addEventListener('click', () => {
+        modalDoc.classList.add('hidden');
+        modalDoc.classList.remove('flex');
+      });
+      modalDoc.addEventListener('click', (e) => {
+        if (e.target === modalDoc) {
+          modalDoc.classList.add('hidden');
+          modalDoc.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('btn-metodologia').addEventListener('click', () => {
+        modalMet.classList.remove('hidden');
+        modalMet.classList.add('flex');
+      });
+      document.getElementById('close-modal-metodologia').addEventListener('click', () => {
+        modalMet.classList.add('hidden');
+        modalMet.classList.remove('flex');
+      });
+      modalMet.addEventListener('click', (e) => {
+        if (e.target === modalMet) {
+          modalMet.classList.add('hidden');
+          modalMet.classList.remove('flex');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
